@@ -1,0 +1,5 @@
+{
+  "name": "Auto Read Filter",
+  "author": "auto-read-filter",
+  "description": "Automatically marks mentions as read when the message content matches configurable keywords or patterns."
+}
