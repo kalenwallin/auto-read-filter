@@ -6,4 +6,7 @@ import { defineConfig } from "@uwu/lune";
 
 export default defineConfig({
   // configure lune here
+  repoSubDir: 'plugins',
+  // this enables CSS Module support - see docs for info
+  cssModules: 'legacy',
 });

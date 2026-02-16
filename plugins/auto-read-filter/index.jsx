@@ -15,7 +15,6 @@ const {
     TextBox,
     Button,
     ButtonColors,
-    ButtonSizes,
     Divider,
     Text,
     showToast,
@@ -119,15 +118,13 @@ store.scopeServers ??= true;
 store.scopeDMs ??= false;
 store.scopeThreads ??= true;
 
-// Inclusion / exclusion
-store.inclusionMode ??= "exclude"; // "exclude" | "include"
-store.excludedGuildIds ??= "";
-store.excludedChannelIds ??= "";
+// Inclusion lists (leave empty = allow all)
+store.includedGuildIds ??= "";
 store.includedChannelIds ??= "";
 
 // Options
 store.ignoreBots ??= false;
-store.debug ??= false;
+store.debug ??= true;
 store.stats ??= { matched: 0, acked: 0, skipped: 0, errors: 0 };
 
 // Future-proof: migration goes here
@@ -139,7 +136,7 @@ store.stats ??= { matched: 0, acked: 0, skipped: 0, errors: 0 };
 
 function debugLog(...args) {
   if (store.debug) {
-    log("[AutoReadFilter] " + args.join(" "));
+    console.log("%c[AutoReadFilter]", "color: #43b581; font-weight: bold", ...args);
   }
 }
 
@@ -210,23 +207,20 @@ function checkScope(channel) {
 }
 
 function checkInclusion(channelId, guildId) {
-  if (store.inclusionMode === "include") {
-    const list = parseIdList(store.includedChannelIds);
-    if (list.length > 0 && !list.includes(channelId)) {
-      debugLog(`Skip: channel ${channelId} not in inclusion list`);
-      return false;
-    }
-  } else {
-    // "exclude" mode
-    if (parseIdList(store.excludedChannelIds).includes(channelId)) {
-      debugLog(`Skip: channel ${channelId} is excluded`);
-      return false;
-    }
-    if (guildId && parseIdList(store.excludedGuildIds).includes(guildId)) {
-      debugLog(`Skip: guild ${guildId} is excluded`);
+  const guildList = parseIdList(store.includedGuildIds);
+  if (guildList.length > 0) {
+    if (!guildId || !guildList.includes(guildId)) {
+      debugLog(`Skip: guild ${guildId} not in included guilds`);
       return false;
     }
   }
+
+  const channelList = parseIdList(store.includedChannelIds);
+  if (channelList.length > 0 && !channelList.includes(channelId)) {
+    debugLog(`Skip: channel ${channelId} not in included channels`);
+    return false;
+  }
+
   return true;
 }
 
@@ -382,6 +376,11 @@ function clearPendingAcks() {
 function onMessageCreate(payload) {
   if (!store.enabled) return;
 
+  if (store.debug) {
+    console.log("%c[AutoReadFilter]", "color: #43b581; font-weight: bold",
+      "MESSAGE_CREATE received:", payload.message?.channel_id, payload.message?.content?.substring(0, 80));
+  }
+
   try {
     if (isMessageEligible(payload)) {
       updateStat("matched");
@@ -444,7 +443,6 @@ function RuleCard(props) {
           placeholder="Enter keyword or regex pattern…"
         />
         <Button
-          size={ButtonSizes.SMALL}
           color={ButtonColors.RED}
           onClick={props.onRemove}
           tooltip="Remove rule"
@@ -546,7 +544,7 @@ export function settings() {
       </Index>
 
       <div class="arf-btn-row">
-        <Button size={ButtonSizes.SMALL} onClick={addRule}>
+        <Button onClick={addRule}>
           + Add Rule
         </Button>
       </div>
@@ -613,61 +611,35 @@ export function settings() {
 
       <Divider mt mb />
 
-      {/* ---- Channel filtering ---- */}
-      <Header tag={HeaderTags.H5}>CHANNEL FILTERING</Header>
-      <SwitchItem
-        checked={store.inclusionMode === "include"}
-        onChange={(v) => (store.inclusionMode = v ? "include" : "exclude")}
-        note={
-          store.inclusionMode === "include"
-            ? "Only channels in the include list below will be auto-read."
-            : "All channels are auto-read EXCEPT those in the exclude lists below."
-        }
-      >
-        {store.inclusionMode === "include"
-          ? "Inclusion mode (allowlist)"
-          : "Exclusion mode (blocklist)"}
-      </SwitchItem>
+      {/* ---- Server & channel filtering ---- */}
+      <Header tag={HeaderTags.H5}>SERVER &amp; CHANNEL FILTERING</Header>
+      <div class="arf-muted" style={{ "margin-bottom": "8px" }}>
+        Leave a field empty to allow all. When set, only matching servers/channels are auto-read.
+      </div>
 
-      <Show when={store.inclusionMode === "exclude"}>
-        <div class="arf-section">
-          <Header tag={HeaderTags.H5}>EXCLUDED GUILD IDS</Header>
-          <TextBox
-            value={store.excludedGuildIds}
-            onInput={(v) => (store.excludedGuildIds = v)}
-            placeholder="e.g. 123456789,987654321"
-          />
-          <div class="arf-muted">
-            Comma-separated guild (server) IDs. Enable Developer Mode in
-            Discord → right-click server → Copy Server ID.
-          </div>
+      <div class="arf-section">
+        <Header tag={HeaderTags.H5}>INCLUDED SERVER IDS</Header>
+        <TextBox
+          value={store.includedGuildIds}
+          onInput={(v) => (store.includedGuildIds = v)}
+          placeholder="e.g. 123456789,987654321"
+        />
+        <div class="arf-muted">
+          Comma-separated server IDs. Enable Developer Mode in
+          Discord → right-click server → Copy Server ID.
         </div>
-        <div class="arf-section">
-          <Header tag={HeaderTags.H5}>EXCLUDED CHANNEL IDS</Header>
-          <TextBox
-            value={store.excludedChannelIds}
-            onInput={(v) => (store.excludedChannelIds = v)}
-            placeholder="e.g. 123456789,987654321"
-          />
-          <div class="arf-muted">
-            Comma-separated channel IDs. Right-click channel → Copy Channel ID.
-          </div>
+      </div>
+      <div class="arf-section">
+        <Header tag={HeaderTags.H5}>INCLUDED CHANNEL IDS</Header>
+        <TextBox
+          value={store.includedChannelIds}
+          onInput={(v) => (store.includedChannelIds = v)}
+          placeholder="e.g. 123456789,987654321"
+        />
+        <div class="arf-muted">
+          Comma-separated channel IDs. Right-click channel → Copy Channel ID.
         </div>
-      </Show>
-
-      <Show when={store.inclusionMode === "include"}>
-        <div class="arf-section">
-          <Header tag={HeaderTags.H5}>INCLUDED CHANNEL IDS</Header>
-          <TextBox
-            value={store.includedChannelIds}
-            onInput={(v) => (store.includedChannelIds = v)}
-            placeholder="e.g. 123456789,987654321"
-          />
-          <div class="arf-muted">
-            Only messages in these channels will be auto-read. Comma-separated.
-          </div>
-        </div>
-      </Show>
+      </div>
 
       <Divider mt mb />
 
@@ -701,7 +673,6 @@ export function settings() {
           <div>Errors: {store.stats?.errors ?? 0}</div>
         </div>
         <Button
-          size={ButtonSizes.SMALL}
           onClick={() =>
             (store.stats = { matched: 0, acked: 0, skipped: 0, errors: 0 })
           }
