@@ -1,0 +1,5 @@
+{
+  "name": "Grail Rewards Forwarder",
+  "author": "auto-read-filter",
+  "description": "Forwards messages from configured Discord channels to the Sweepsfolio Grail Rewards API."
+}

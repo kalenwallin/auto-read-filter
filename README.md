@@ -27,6 +27,10 @@ pnpm lune ci
 npx http-server dist/ --cors
 ```
 Then you can install your plugin in shelter with this URL `http://localhost:8080/auto-read-filter`.
+The Grail Rewards forwarder is available at
+`http://localhost:8080/grail-rewards-forwarder` and defaults to forwarding channel
+`1293260268645781589` to `https://sweepsfolio.com/api/grail-rewards`. Configure its ingest key in
+the Shelter settings before enabling it.
 
 ### Publishing via GitHub
 If you have published this repo on GitHub the plugins will be built after every commit.
